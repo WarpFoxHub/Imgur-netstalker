@@ -1,0 +1,12 @@
+name: imgur-netstalker
+
+services:
+  starter:
+    build: .
+    stdin_open: true
+    tty: true
+    init: true
+    stop_signal: SIGINT
+    stop_grace_period: 15s
+    volumes:
+      - ./downloads:/app/all_methods/downloads

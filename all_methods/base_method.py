@@ -126,11 +126,19 @@ class FrameOfLogic:
             futures = [executor.submit(self.worker)
                        for _ in range(threads_amount)]
 
-            for future in concurrent.futures.as_completed(futures):
-                try:
-                    future.result()
-                except Exception as e:
-                    print(f"Thread ended with error: {e}")
+            try:
+                for future in concurrent.futures.as_completed(futures):
+                    try:
+                        future.result()
+                    except Exception as e:
+                        print(f"Thread ended with error: {e}")
+            except KeyboardInterrupt:
+                # Ctrl+C получает только главный поток: сообщаем рабочим
+                # потокам, что пора остановиться, иначе with будет ждать
+                # их до достижения лимита.
+                print("\nStopping threads...")
+                self.stop_event.set()
+                raise
 
         end = time.perf_counter()
         self.time_taken = end - start

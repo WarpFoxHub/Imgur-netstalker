@@ -48,7 +48,10 @@ def open_folder(path: str):
     elif system_name == "Darwin":
         subprocess.run(["open", path])
     elif system_name == "Linux":
-        subprocess.run(["xdg-open", path])
+        try:
+            subprocess.run(["xdg-open", path])
+        except FileNotFoundError:
+            print(f"Files saved to: {path}")
     else:
         print("Operating system not supported")
 
@@ -57,7 +60,7 @@ def random_string_video():
     """Создаёт ссылку на случайное видео.
     Возвращает кортеж (url, id), id используется как имя файла.
     """
-    n = random.choices(string.ascii_letters + string.digits, k=8)
+    n = random.choices(string.ascii_letters + string.digits, k=7)
     st = 'https://i.imgur.com/' + ''.join(n) + '_lq.mp4'
     return st, ''.join(n)
 
