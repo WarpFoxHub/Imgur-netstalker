@@ -57,7 +57,7 @@ def random_string_video():
     """Создаёт ссылку на случайное видео.
     Возвращает кортеж (url, id), id используется как имя файла.
     """
-    n = random.choices(string.ascii_letters + string.digits, k=7)
+    n = random.choices(string.ascii_letters + string.digits, k=8)
     st = 'https://i.imgur.com/' + ''.join(n) + '_lq.mp4'
     return st, ''.join(n)
 
