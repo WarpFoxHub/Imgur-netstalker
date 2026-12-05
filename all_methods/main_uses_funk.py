@@ -48,7 +48,10 @@ def open_folder(path: str):
     elif system_name == "Darwin":
         subprocess.run(["open", path])
     elif system_name == "Linux":
-        subprocess.run(["xdg-open", path])
+        try:
+            subprocess.run(["xdg-open", path])
+        except FileNotFoundError:
+            print(f"Files saved to: {path}")
     else:
         print("Operating system not supported")
 
