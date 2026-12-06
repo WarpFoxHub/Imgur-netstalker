@@ -1,27 +1,28 @@
 # My NetStalker
 
-Консольная утилита для многопоточного поиска и скачивания случайных публичных изображений и видео с imgur.com. Программа генерирует случайные 7-символьные идентификаторы, проверяет, существует ли по ним файл, и сохраняет найденное.
+[![CI](https://github.com/WarpFoxHub/Imgur-netstalker/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/WarpFoxHub/Imgur-netstalker/actions/workflows/ci.yml)
 
-Проект учебный: выполнен как дипломная работа по программе Codeby. Основной фокус — многопоточность, синхронизация потоков и бережная работа с удалённым сервером (rate limiting).
+A multithreaded command-line tool that finds and downloads random public images and videos from imgur.com. It generates random 7-character IDs, checks whether a file exists for each one, and saves whatever it finds.
 
-## Возможности
+This is an educational project, completed as a graduation project for the Codeby course. Its main focus is multithreading, thread synchronization, and treating the remote server politely (rate limiting).
 
-- **Три режима остановки:**
-  - **Time** — работа в течение заданного числа секунд;
-  - **Links count** — до заданного количества найденных файлов;
-  - **Target size** — до заданного суммарного объёма скачанного (в МБ).
-- **Два типа контента:** видео (`.mp4`) и изображения (`.webp`).
-- **Многопоточность:** от 1 до 5 потоков (`ThreadPoolExecutor`).
-- **Троттлинг:** глобальный интервал 150 мс между запросами независимо от числа потоков (rate limiter на резервировании слотов).
-- **Обработка HTTP 429:** при ответе «Too Many Requests» все потоки приостанавливаются на заданную паузу.
-- **Защита от потери сети:** после 5 сетевых ошибок подряд все потоки останавливаются, а в итогах выводится предупреждение.
-- **Корректный выход** по Ctrl+C / Ctrl+D.
-- **Итоговая статистика:** время работы, количество найденных файлов, объём папки; по завершении папка с загрузками открывается автоматически (Windows / macOS / Linux).
+## Features
 
-## Установка
+- **Three stop modes:**
+  - **Time** — run for a given number of seconds;
+  - **Links count** — run until a given number of files is found;
+  - **Target size** — run until the total downloaded size reaches a given limit (in MB).
+- **Two content types:** videos (`.mp4`) and images (`.webp`).
+- **Multithreading:** 1 to 5 threads (`ThreadPoolExecutor`).
+- **Throttling:** a global 150 ms interval between requests, regardless of the number of threads (slot-reservation rate limiter).
+- **HTTP 429 handling:** on a "Too Many Requests" response, all threads pause for a set time.
+- **Network loss protection:** after 5 network errors in a row, all threads stop and the summary shows a warning.
+- **Graceful exit** on Ctrl+C / Ctrl+D: all threads are signalled to stop, and the program exits once in-flight requests finish (up to ~5 s).
+- **Summary statistics:** run time, number of files found, and folder size. When the run finishes, the downloads folder opens automatically (Windows / macOS / Linux desktop); inside a container, the program prints the folder path instead.
+
+## Installation
 
 ```bash
-
 python -m venv .venv
 # Windows:
 .venv\Scripts\activate
@@ -31,60 +32,108 @@ source .venv/bin/activate
 pip install -r requirements.txt
 ```
 
-## Запуск
+## Usage
 
-Запускать нужно из корня проекта, иначе не найдётся пакет `all_methods`:
+Run the program from the project root, otherwise the `all_methods` package will not be found:
 
 ```bash
 python frame.py
 ```
 
-Далее программа последовательно спросит:
+The program will then ask for:
 
-1. количество потоков (1–5);
-2. режим остановки (Time / Links count / Target size);
-3. тип контента (Video / Img);
-4. значение лимита (секунды, количество ссылок или мегабайты).
+1. the number of threads (1–5);
+2. the stop mode (Time / Links count / Target size);
+3. the content type (Video / Img);
+4. the limit value (seconds, number of links, or megabytes).
 
-Найденные файлы сохраняются в папку `all_methods/downloads/`.
+Downloaded files are saved to `all_methods/downloads/`.
 
-## Структура проекта
+## Running with Docker
+
+```bash
+docker compose run --rm --build starter
+```
+
+- `run` attaches your terminal to the program, so you can answer its prompts.
+- `--rm` removes the container after the program exits.
+- `--build` rebuilds the image, so it always contains your latest code.
+
+Downloaded files appear in the `downloads/` folder in the project root (mounted as a volume). Stopping the container with `docker stop` sends `SIGINT`, so the program exits the same graceful way as with Ctrl+C.
+
+## Development
+
+Install the development dependencies (pytest, flake8):
+
+```bash
+pip install -r requirements.txt -r requirements-dev.txt
+```
+
+Run the tests and the linter:
+
+```bash
+python -m pytest -v
+python -m flake8
+```
+
+## CI
+
+Every push to `main` and every pull request runs a GitHub Actions workflow (`.github/workflows/ci.yml`) with three jobs:
+
+| Job | What it does |
+|---|---|
+| **Flake8** | Checks code style (PEP 8) |
+| **Pytest** | Runs the tests; starts only if Flake8 passes |
+| **Docker** | Builds the image and scans it with [Trivy](https://github.com/aquasecurity/trivy); fails on fixable `CRITICAL` or `HIGH` vulnerabilities |
+
+To keep the image free of known fixable vulnerabilities, the Dockerfile installs Debian security updates (`apt-get upgrade`) and removes `pip` after installing dependencies.
+
+## Project structure
 
 ```
-frame.py                  — точка входа: проверка интернета, меню, выбор режима
+frame.py                  — entry point: internet check, menu, mode selection
 all_methods/
-├── base_method.py        — базовый класс FrameOfLogic: потоки, троттлинг, 429, статистика
-├── time_method.py        — режим «по времени»
-├── link_count_method.py  — режим «по количеству ссылок»
-├── size_method.py        — режим «по объёму»
-└── main_uses_funk.py     — утилиты: генерация url, скачивание, работа с папками
+├── base_method.py        — FrameOfLogic base class: threads, throttling, 429, statistics
+├── time_method.py        — "by time" mode
+├── link_count_method.py  — "by number of links" mode
+├── size_method.py        — "by size" mode
+└── main_uses_funk.py     — utilities: URL generation, downloading, folder handling
+tests/                    — pytest tests
+Dockerfile                — container image
+compose.yaml              — Docker Compose configuration
+requirements.txt          — runtime dependencies
+requirements-dev.txt      — development dependencies (pytest, flake8)
 ```
 
-Режимы реализованы по паттерну Template Method: общий цикл работы находится в `FrameOfLogic`, а подклассы переопределяют только `_should_continue()` (условие остановки) и `_limit_input()` (разбор лимита).
+The modes follow the Template Method pattern: the shared work loop lives in `FrameOfLogic`, and subclasses override only `_should_continue()` (the stop condition) and `_limit_input()` (limit parsing).
 
-## Как устроен троттлинг
+## How throttling works
 
-Потоки разделяют одну метку времени `next_time` — момент, когда разрешён следующий запрос. Перед каждым запросом поток под мьютексом:
+All threads share a single timestamp, `next_time`: the moment when the next request is allowed. Before each request, a thread holds a mutex and:
 
-1. берёт своё время старта как `max(now, next_time)`;
-2. сдвигает общую метку на интервал (`0.15` с);
-3. вычисляет, сколько ему ждать,
+1. takes its start time as `max(now, next_time)`;
+2. moves the shared timestamp forward by the interval (`0.15` s);
+3. calculates how long it has to wait,
 
-после чего спит вне критической секции. Так запросы идут с равномерным интервалом при любом количестве потоков, а лок удерживается лишь микросекунды.
+and then sleeps outside the critical section. This way, requests are evenly spaced no matter how many threads are running, and the lock is held for only microseconds.
 
-При ответе 429 метка сдвигается вперёд на паузу (`max`, чтобы одновременные 429 не суммировались), и останавливаются все потоки, а не только получивший ответ.
+On a 429 response, the timestamp is moved forward by the pause (using `max`, so simultaneous 429s do not add up), and all threads pause, not just the one that received the response.
 
-## Настройка
+## Configuration
 
-Параметры задаются в `FrameOfLogic.__init__` (`all_methods/base_method.py`):
+Parameters are set in `FrameOfLogic.__init__` (`all_methods/base_method.py`):
 
-| Параметр | По умолчанию | Назначение |
+| Parameter | Default | Purpose |
 |---|---|---|
-| `interval` | `0.15` | интервал между запросами, с |
-| `pause_time` | `6.0` | пауза после ответа 429, с |
+| `interval` | `0.15` | interval between requests, s |
+| `pause_time` | `6.0` | pause after a 429 response, s |
 
-## Известные ограничения
+## Known limitations
 
-- **Мягкие лимиты.** Проверка лимита и учёт скачанного разнесены во времени, поэтому при нескольких потоках результат может немного превысить заданный лимит (до `потоков − 1` файлов). В режиме Target size последний файл почти всегда перешагивает лимит.
-- **Запросы «в полёте».** Потоки, уже забронировавшие слот или ожидающие ответа, завершат текущий запрос после остановки или ответа 429 (до `потоков − 1` запросов).
-- **Ответ 429** считается признаком живого соединения и сбрасывает счётчик сетевых ошибок.
+- **Soft limits.** Checking the limit and counting downloads happen at different moments, so with several threads the result can slightly exceed the limit (by up to `threads − 1` files). In Target size mode, the last file almost always goes past the limit.
+- **In-flight requests.** Threads that have already reserved a slot or are waiting for a response will finish their current request after a stop or a 429 response (up to `threads − 1` requests).
+- **A 429 response** counts as a sign of a live connection and resets the network error counter.
+
+## Disclaimer
+
+This project was created for educational purposes. Downloaded files are random content uploaded by imgur users: please respect [imgur's Terms of Service](https://imgur.com/tos) and the rights of the content owners.
