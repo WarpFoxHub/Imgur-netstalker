@@ -1,4 +1,5 @@
 FROM python:3.13-slim
+LABEL org.opencontainers.image.source=https://github.com/WarpFoxHub/Imgur-netstalker
 # Устанавливаем исправления безопасности для системных пакетов Debian
 RUN apt-get update && apt-get upgrade -y && rm -rf /var/lib/apt/lists/*
 
