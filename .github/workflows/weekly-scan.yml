@@ -13,13 +13,10 @@ jobs:
     name: Weekly-scan
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - name: Build image
-        run: docker build --pull -t imgur-netstalker-starter:${{ github.sha }} .
-      - name: Run Trivy vulnerability scanner
+      - name: Scan published image with Trivy
         uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
         with:
-          image-ref: 'imgur-netstalker-starter:${{ github.sha }}'
+          image-ref: 'ghcr.io/warpfoxhub/imgur-netstalker:latest'
           format: 'table'
           exit-code: '1'
           ignore-unfixed: true
